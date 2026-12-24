@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { base58Decode, describeAddress } from '../src/address.mjs'
 import { client } from '../src/api.mjs'
-import { ALPH, buildLedger, classify, monthly, recipients } from '../src/ledger.mjs'
+import { ALPH, buildLedger, classify, monthly, payoutWallet, recipients, sources } from '../src/ledger.mjs'
 import { toCsv, toMarkdown, units } from '../src/report.mjs'
 
 const E = 10n ** 18n
@@ -56,7 +56,33 @@ test('internal transfers are counted once and the ledger reconciles', () => {
   assert.equal(ledger.rows.length, 3)
   assert.ok(ledger.reconciled)
   assert.deepEqual(monthly(ledger.rows).map((m) => [m.month, m.received / E, m.paid / E, m.fees / E, m.closing / E]), [['2026-01', 10n, 0n, 0n, 10n], ['2026-02', 0n, 3n, 2n, 5n]])
-  assert.equal(recipients(ledger.rows)[0].total, 3n * E)
+  assert.equal(recipients(ledger.rows)[0].assets.get(ALPH), 3n * E)
+})
+
+test('token payments and senders appear in the tables', () => {
+  const tok = [{ id: 'tok', amount: '700' }]
+  const t1 = tx('1', [io('X', 11, tok)], [io('T', 10, tok)])
+  const t2 = tx('2', [io('T', 10, tok)], [io('P', 0, tok), io('T', 9)], { timestamp: Date.UTC(2026, 1, 1) })
+  const ledger = buildLedger([snap('T', [t1, t2], 9)])
+  assert.ok(ledger.reconciled)
+  const [p] = recipients(ledger.rows)
+  assert.deepEqual([p.address, p.count, p.assets.get('tok')], ['P', 1, 700n])
+  assert.equal(sources(ledger.rows)[0].assets.get(ALPH), 10n * E)
+  const md = toMarkdown(ledger, { title: 't', addresses: [], tokens: { tok: { symbol: 'USD', decimals: 2 } }, generatedAt: 'now' })
+  assert.equal(md.match(/\| 7 USD \|/g).length, 2)
+})
+
+test('payout wallet: treasury money, other money and returns are kept apart', () => {
+  const txs = [
+    tx('1', [io('T', 11)], [io('W', 10)]),
+    tx('2', [io('X', 3)], [io('W', 2)]),
+    tx('3', [io('W', 12)], [io('P', 4), io('Q', 1), io('W', 6)]),
+    tx('4', [io('W', 6)], [io('T', 2), io('W', 3)]),
+  ]
+  const w = payoutWallet(snap('W', txs, 3), new Set(['T']))
+  assert.deepEqual([w.fromTreasury, w.fromOthers, w.sentOn, w.returned, w.balance].map((n) => n / E), [10n, 2n, 5n, 2n, 3n])
+  assert.deepEqual([w.payees, w.sends, w.reconciled], [2, 2, true])
+  assert.equal(payoutWallet(snap('W', txs, 4), new Set(['T'])).reconciled, false)
 })
 
 test('missing history or tokens fail reconciliation', () => {

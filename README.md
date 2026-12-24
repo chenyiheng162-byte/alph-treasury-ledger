@@ -16,7 +16,7 @@ node src/cli.mjs inspect <address> <address>   # m-of-n and number of shared sig
 npm test
 ```
 
-For another treasury, copy the config and change `title` and `addresses`. Optional fields: `notes`, `labels` (address to name), `tokens` (id to symbol and decimals), `backend`.
+For another treasury, copy the config and change `title` and `addresses`. Optional fields: `payoutWallets` (wallets outside the treasury that pass its money on, shown as totals), `notes`, `labels` (address to name), `tokens` (id to symbol and decimals), `backend`.
 
 ## How amounts are decided
 
@@ -34,6 +34,7 @@ All arithmetic uses integers. After the replay, ALPH and every token must equal 
 - It trusts the explorer backend; it does not verify blocks.
 - Matching balances do not prove that the address list is complete or that an address belongs to the treasury.
 - A recipient is an address. The chain does not show who is behind it or what the payment was for.
+- A groupless address must be listed with its group suffix, as the explorer shows it.
 - There are no fiat values.
 
 Written with AI assistance. MIT licence.

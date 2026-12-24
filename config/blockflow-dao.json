@@ -22,10 +22,16 @@
       "basis": "Inferred: same 8 signer keys as the 4-of-8 vault above, funded by it"
     }
   ],
+  "payoutWallets": [
+    {
+      "address": "14q1KmUVLjKEkRDd7XJeUHvyRKWPZcaYx3Z5bhoVdVo3b",
+      "basis": "Inferred: nearly all of its income is from the treasury and it is sent on, usually the same day"
+    }
+  ],
   "notes": [
     "Unofficial report built only from public chain data. Not produced, reviewed or endorsed by the DAO or Alephium.",
     "Only the first address is published by Alephium. The other four are inferred from the transfers and shared signer keys, and need confirmation by a signer.",
-    "Recipients are addresses, not people. One recipient may forward funds to many contributors, so totals do not show who was finally paid or why.",
+    "Recipients are addresses, not people, and the chain does not say what a payment was for.",
     "Labels are left empty on purpose until the DAO supplies them."
   ],
   "labels": {},

@@ -88,17 +88,68 @@ export function monthly(rows) {
   return [...months.values()]
 }
 
+const ranked = (totals) => {
+  const size = (r) => r.assets.get(ALPH) ?? 0n
+  return [...totals.values()].sort((a, b) => (size(a) < size(b) ? 1 : size(a) > size(b) ? -1 : b.last - a.last))
+}
+
+function tally(totals, address, timestamp, amounts) {
+  const r = totals.get(address) ?? { address, count: 0, assets: new Map() }
+  r.count++
+  r.last = timestamp
+  for (const [asset, amount] of amounts) add(r.assets, asset, amount)
+  totals.set(address, r)
+}
+
+/** Totals per outside address. A transaction counts once per address, whatever assets it moved. */
 export function recipients(rows) {
   const totals = new Map()
   for (const row of rows) {
+    const byAddress = new Map()
+    for (const p of row.payments) {
+      if (!byAddress.has(p.address)) byAddress.set(p.address, [])
+      byAddress.get(p.address).push([p.asset, p.amount])
+    }
+    for (const [address, amounts] of byAddress) tally(totals, address, row.timestamp, amounts)
+  }
+  return ranked(totals)
+}
+
+/** Totals per sender for "in" rows. Transactions with several senders are grouped, not split. */
+export function sources(rows) {
+  const totals = new Map()
+  for (const row of rows) {
+    if (row.kind !== 'in') continue
+    const address = row.senders.length === 1 ? row.senders[0] : null
+    tally(totals, address, row.timestamp, [...row.net].filter(([, n]) => n !== 0n))
+  }
+  return ranked(totals)
+}
+
+/**
+ * Where a payout wallet's ALPH came from and how much it sent on. The wallet stays
+ * outside the treasury. Money is fungible, so this does not trace individual payments.
+ */
+export function payoutWallet(snapshot, treasury) {
+  const { rows, reconciled } = buildLedger([snapshot])
+  const w = { address: snapshot.address, reconciled, balance: BigInt(snapshot.balance), fromTreasury: 0n, fromOthers: 0n, returned: 0n, sentOn: 0n, mixed: 0n, payees: 0, sends: 0 }
+  const payees = new Set()
+  for (const row of rows) {
+    const net = row.net.get(ALPH) ?? 0n
+    if (row.kind === 'in') {
+      if (row.senders.every((s) => treasury.has(s))) w.fromTreasury += net
+      else w.fromOthers += net
+    } else if (row.kind === 'mixed') w.mixed += net
     for (const p of row.payments) {
       if (p.asset !== ALPH) continue
-      const r = totals.get(p.address) ?? { address: p.address, count: 0, total: 0n }
-      r.count++
-      r.total += p.amount
-      r.last = row.timestamp
-      totals.set(p.address, r)
+      if (treasury.has(p.address)) w.returned += p.amount
+      else {
+        w.sentOn += p.amount
+        w.sends++
+        payees.add(p.address)
+      }
     }
   }
-  return [...totals.values()].sort((a, b) => (a.total < b.total ? 1 : a.total > b.total ? -1 : 0))
+  w.payees = payees.size
+  return w
 }

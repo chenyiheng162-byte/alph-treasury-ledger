@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describeAddress } from './address.mjs'
 import { client } from './api.mjs'
-import { buildLedger } from './ledger.mjs'
+import { buildLedger, payoutWallet } from './ledger.mjs'
 import { short, toCsv, toMarkdown } from './report.mjs'
 
 const USAGE = `usage:
@@ -13,17 +13,24 @@ const USAGE = `usage:
 async function report(configPath, outDir) {
   const config = JSON.parse(await readFile(configPath, 'utf8'))
   if (!config.title || !Array.isArray(config.addresses) || !config.addresses.length) throw new Error('config needs "title" and "addresses"')
-  for (const a of config.addresses) describeAddress(a.address)
+  const payoutWallets = config.payoutWallets ?? []
+  const listed = [...config.addresses, ...payoutWallets].map((a) => a.address)
+  for (const a of listed) describeAddress(a)
+  if (new Set(listed).size !== listed.length) throw new Error('an address is listed twice')
   const api = client({ backend: config.backend })
   const snapshots = []
   for (const { address } of config.addresses) snapshots.push(await api.snapshot(address))
   const ledger = buildLedger(snapshots)
+  const treasury = new Set(config.addresses.map((a) => a.address))
+  const wallets = []
+  for (const { address } of payoutWallets) wallets.push(payoutWallet(await api.snapshot(address), treasury))
+  const reconciled = ledger.reconciled && wallets.every((w) => w.reconciled)
   const options = { ...config, generatedAt: new Date().toISOString().slice(0, 16) + 'Z' }
   await mkdir(outDir, { recursive: true })
-  await writeFile(join(outDir, 'report.md'), toMarkdown(ledger, options))
+  await writeFile(join(outDir, 'report.md'), toMarkdown(ledger, { ...options, wallets }))
   await writeFile(join(outDir, 'ledger.csv'), toCsv(ledger, options))
-  console.log(`${ledger.rows.length} transactions, ${ledger.reconciled ? 'reconciled' : 'NOT RECONCILED'}`)
-  if (!ledger.reconciled) process.exitCode = 1
+  console.log(`${ledger.rows.length} transactions, ${reconciled ? 'reconciled' : 'NOT RECONCILED'}`)
+  if (!reconciled) process.exitCode = 1
 }
 
 function inspect(addresses) {

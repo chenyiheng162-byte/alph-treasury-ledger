@@ -1,5 +1,5 @@
 import { describeAddress } from './address.mjs'
-import { ALPH, monthly, recipients } from './ledger.mjs'
+import { ALPH, monthly, recipients, sources } from './ledger.mjs'
 
 export function units(value, decimals) {
   const sign = value < 0n ? '-' : ''
@@ -46,7 +46,7 @@ export function toCsv(ledger, { labels = {}, tokens = {} } = {}) {
   return out.map((r) => r.map(csvCell).join(',')).join('\n') + '\n'
 }
 
-export function toMarkdown(ledger, { title, addresses, notes = [], labels = {}, tokens = {}, generatedAt }) {
+export function toMarkdown(ledger, { title, addresses, notes = [], labels = {}, tokens = {}, generatedAt, wallets = [], payoutWallets = [] }) {
   const link = (a) => `[${short(a)}](https://explorer.alephium.org/addresses/${encodeURIComponent(a)})`
   const L = [`# ${cell(title)}`, '', `Generated ${generatedAt}. Times are UTC. Amounts are ALPH unless stated, cut to two decimals; the CSV has full precision.`, '']
   L.push(ledger.reconciled
@@ -63,13 +63,26 @@ export function toMarkdown(ledger, { title, addresses, notes = [], labels = {}, 
     L.push(`| ${link(a.address)} | ${d.m ? `${d.m}-of-${d.n} multisig` : d.kind} | ${cell(a.basis ?? '')} |`)
   }
   if (notes.length) L.push('', '## Notes', '', ...notes.map((n) => `- ${cell(n)}`))
-  L.push('', '## By month', '', '| Month | Received | Paid out | Payments | Mixed (net) | Fees | Closing balance |', '|---|--:|--:|--:|--:|--:|--:|')
+  const others = (assets) => [...assets].filter(([id]) => id !== ALPH).map(([id, n]) => cell(amountOf(id, n, tokens).join(' '))).join(', ')
+  L.push('', '## By month', '', 'ALPH only. Payments in tokens are in the Recipients table and the CSV.', '', '| Month | Received | Paid out | Payments | Mixed (net) | Fees | Closing balance |', '|---|--:|--:|--:|--:|--:|--:|')
   for (const m of monthly(ledger.rows).reverse()) {
     L.push(`| ${m.month} | ${alph(m.received)} | ${alph(m.paid)} | ${m.payments} | ${alph(m.mixed)} | ${units(m.fees, 18)} | ${alph(m.closing)} |`)
   }
-  L.push('', '## Recipients', '', '| Recipient | Label | Payments | Total | Last paid |', '|---|---|--:|--:|---|')
+  L.push('', '## Received from', '', '| Sender | Label | Transactions | ALPH | Other assets | Last |', '|---|---|--:|--:|---|---|')
+  for (const r of sources(ledger.rows)) {
+    L.push(`| ${r.address ? link(r.address) : 'several senders'} | ${cell(named(labels, r.address))} | ${r.count} | ${alph(r.assets.get(ALPH) ?? 0n)} | ${others(r.assets)} | ${day(r.last)} |`)
+  }
+  if (wallets.length) {
+    L.push('', '## Payout wallets', '', 'These wallets are outside the treasury but mostly pass its money on. Totals only; payees are not listed here.', '',
+      '| Wallet | From treasury | From others | Sent on | Payees | Sends | Returned | Balance | Why it is listed |', '|---|--:|--:|--:|--:|--:|--:|--:|---|')
+    for (const w of wallets) {
+      const basis = payoutWallets.find((p) => p.address === w.address)?.basis ?? ''
+      L.push(`| ${link(w.address)}${w.reconciled ? '' : ' **NOT RECONCILED**'} | ${alph(w.fromTreasury)} | ${alph(w.fromOthers)} | ${alph(w.sentOn)} | ${w.payees} | ${w.sends} | ${alph(w.returned)} | ${alph(w.balance)} | ${cell(basis)} |`)
+    }
+  }
+  L.push('', '## Recipients', '', '| Recipient | Label | Payments | ALPH | Other assets | Last paid |', '|---|---|--:|--:|---|---|')
   for (const r of recipients(ledger.rows)) {
-    L.push(`| ${link(r.address)} | ${cell(named(labels, r.address))} | ${r.count} | ${alph(r.total)} | ${day(r.last)} |`)
+    L.push(`| ${link(r.address)} | ${cell(named(labels, r.address))} | ${r.count} | ${alph(r.assets.get(ALPH) ?? 0n)} | ${others(r.assets)} | ${day(r.last)} |`)
   }
   return L.join('\n') + '\n'
 }
