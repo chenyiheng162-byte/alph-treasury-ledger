@@ -1,6 +1,6 @@
 {
   "name": "alph-treasury-ledger",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Reconciled, consolidated ledgers for Alephium treasuries that span several addresses",
   "type": "module",
   "license": "MIT",

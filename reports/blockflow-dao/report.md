@@ -1,6 +1,6 @@
 # Blockflow DAO treasury (unofficial)
 
-Generated 2026-12-24T00:34Z. Times are UTC. Amounts are ALPH unless stated, cut to two decimals; the CSV has full precision.
+Generated 2026-12-24T03:09Z. Times are UTC. Amounts are ALPH unless stated, cut to two decimals; the CSV has full precision.
 
 **Reconciled:** replaying 331 transactions gives exactly the balance the explorer reports.
 

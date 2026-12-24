@@ -1,4 +1,5 @@
 import { describeAddress } from './address.mjs'
+import { categories } from './purpose.mjs'
 import { ALPH, monthly, recipients, sources } from './ledger.mjs'
 
 export function units(value, decimals) {
@@ -13,7 +14,7 @@ export const short = (a) => (a.length > 24 ? `${a.slice(0, 8)}…${a.slice(-6)}`
 const cell = (s) => String(s).replace(/\s+/g, ' ').replace(/[\\|<>[\]`*_]/g, '\\$&')
 
 // Rounds down for display only; the CSV keeps every digit.
-const alph = (v) => {
+export const alph = (v) => {
   const [whole, frac = ''] = units(v, 18).split('.')
   return whole.replace(/\B(?=(\d{3})+$)/g, ',') + (frac ? '.' + frac.slice(0, 2).padEnd(2, '0') : '')
 }
@@ -25,22 +26,22 @@ function csvCell(value) {
 }
 
 const named = (labels, address) => labels[address] ?? ''
-const amountOf = (asset, n, tokens) =>
+export const amountOf = (asset, n, tokens) =>
   asset === ALPH ? [units(n, 18), ALPH] : tokens[asset] ? [units(n, tokens[asset].decimals), tokens[asset].symbol] : [n.toString(), asset]
 
 export function toCsv(ledger, { labels = {}, tokens = {} } = {}) {
-  const out = [['date_utc', 'kind', 'amount', 'asset', 'counterparty', 'label', 'fee_alph', 'tx']]
+  const out = [['date_utc', 'kind', 'amount', 'asset', 'counterparty', 'label', 'fee_alph', 'tx', 'category', 'note']]
   for (const row of ledger.rows) {
     const date = new Date(row.timestamp).toISOString()
     const fee = units(row.fee, 18)
     if (row.kind === 'out') {
-      row.payments.forEach((p, i) => out.push([date, 'out', ...amountOf(p.asset, -p.amount, tokens), p.address, named(labels, p.address), i ? '0' : fee, row.hash]))
+      row.payments.forEach((p, i) => out.push([date, 'out', ...amountOf(p.asset, -p.amount, tokens), p.address, named(labels, p.address), i ? '0' : fee, row.hash, p.category ?? '', p.note ?? '']))
     } else if (row.kind === 'internal') {
-      out.push([date, 'internal', '0', ALPH, '', '', fee, row.hash])
+      out.push([date, 'internal', '0', ALPH, '', '', fee, row.hash, '', ''])
     } else {
       const who = row.senders.join(' ')
       const label = row.senders.map((s) => named(labels, s)).filter(Boolean).join('; ')
-      for (const [asset, n] of row.net) if (n !== 0n) out.push([date, row.kind, ...amountOf(asset, n, tokens), who, label, '0', row.hash])
+      for (const [asset, n] of row.net) if (n !== 0n) out.push([date, row.kind, ...amountOf(asset, n, tokens), who, label, '0', row.hash, '', ''])
     }
   }
   return out.map((r) => r.map(csvCell).join(',')).join('\n') + '\n'
@@ -67,6 +68,11 @@ export function toMarkdown(ledger, { title, addresses, notes = [], labels = {}, 
   L.push('', '## By month', '', 'ALPH only. Payments in tokens are in the Recipients table and the CSV.', '', '| Month | Received | Paid out | Payments | Mixed (net) | Fees | Closing balance |', '|---|--:|--:|--:|--:|--:|--:|')
   for (const m of monthly(ledger.rows).reverse()) {
     L.push(`| ${m.month} | ${alph(m.received)} | ${alph(m.paid)} | ${m.payments} | ${alph(m.mixed)} | ${units(m.fees, 18)} | ${alph(m.closing)} |`)
+  }
+  const kinds = categories(ledger.rows)
+  if (kinds.some((c) => c.category !== null)) {
+    L.push('', '## By purpose', '', 'Purposes come from the config, not from the chain.', '', '| Purpose | Payments | ALPH |', '|---|--:|--:|')
+    for (const c of kinds) L.push(`| ${c.category === null ? 'no purpose supplied' : cell(c.category)} | ${c.payments} | ${alph(c.alph)} |`)
   }
   L.push('', '## Received from', '', '| Sender | Label | Transactions | ALPH | Other assets | Last |', '|---|---|--:|--:|---|---|')
   for (const r of sources(ledger.rows)) {

@@ -4,6 +4,8 @@ import { join } from 'node:path'
 import { describeAddress } from './address.mjs'
 import { client } from './api.mjs'
 import { buildLedger, payoutWallet } from './ledger.mjs'
+import { toPage } from './page.mjs'
+import { applyPurposes } from './purpose.mjs'
 import { short, toCsv, toMarkdown } from './report.mjs'
 
 const USAGE = `usage:
@@ -21,6 +23,7 @@ async function report(configPath, outDir) {
   const snapshots = []
   for (const { address } of config.addresses) snapshots.push(await api.snapshot(address))
   const ledger = buildLedger(snapshots)
+  applyPurposes(ledger.rows, config.purposes)
   const treasury = new Set(config.addresses.map((a) => a.address))
   const wallets = []
   for (const { address } of payoutWallets) wallets.push(payoutWallet(await api.snapshot(address), treasury))
@@ -29,6 +32,7 @@ async function report(configPath, outDir) {
   await mkdir(outDir, { recursive: true })
   await writeFile(join(outDir, 'report.md'), toMarkdown(ledger, { ...options, wallets }))
   await writeFile(join(outDir, 'ledger.csv'), toCsv(ledger, options))
+  await writeFile(join(outDir, 'index.html'), toPage(ledger, { ...options, wallets }))
   console.log(`${ledger.rows.length} transactions, ${reconciled ? 'reconciled' : 'NOT RECONCILED'}`)
   if (!reconciled) process.exitCode = 1
 }

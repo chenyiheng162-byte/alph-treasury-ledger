@@ -4,6 +4,8 @@ import { test } from 'node:test'
 import { base58Decode, describeAddress } from '../src/address.mjs'
 import { client } from '../src/api.mjs'
 import { ALPH, buildLedger, classify, monthly, payoutWallet, recipients, sources } from '../src/ledger.mjs'
+import { toPage } from '../src/page.mjs'
+import { applyPurposes, categories } from '../src/purpose.mjs'
 import { toCsv, toMarkdown, units } from '../src/report.mjs'
 
 const E = 10n ** 18n
@@ -127,4 +129,40 @@ test('client retries server errors, pages, and refuses a moving history', async 
   let n = 101
   await assert.rejects(client({ fetchFn: serve(() => n++), wait }).snapshot('T'), /consistent history/)
   await assert.rejects(client({ fetchFn: async () => reply({}, 404), wait }).snapshot('T'), /HTTP 404/)
+})
+
+test('purposes: a payment key wins over its transaction, the rest stays unknown', () => {
+  const ledger = () => buildLedger([snap('T', [
+    tx('a', [io('T', 20)], [io('P', 4), io('Q', 2), io('T', 13)]),
+    tx('b', [io('T', 13)], [io('P', 3), io('T', 9)]),
+  ], 9)])
+  const { rows } = ledger()
+  applyPurposes(rows, { a: { category: 'Grants', note: 'round 1' }, 'a:Q': { category: 'Audit' } })
+  assert.deepEqual(categories(rows).map((c) => [c.category, c.payments, c.alph / E]), [['Grants', 1, 4n], [null, 1, 3n], ['Audit', 1, 2n]])
+  assert.match(toCsv({ rows }), /,a,Grants,round 1\n/)
+  assert.throws(() => applyPurposes(ledger().rows, { typo: { category: 'x' } }), /no payment matches typo/)
+  assert.throws(() => applyPurposes(ledger().rows, { b: {} }), /needs a "category"/)
+})
+
+test('page: text is escaped and an unreconciled ledger says so', () => {
+  const ledger = buildLedger([snap('T', [tx('a', [io('T', 10)], [io('X', 4), io('T', 5)])], 5)])
+  applyPurposes(ledger.rows, { a: { category: '<script>x</script>', note: '"&' } })
+  const html = toPage(ledger, { title: '<b>', labels: { X: '<img>' }, notes: ['<i>'], generatedAt: 'now' })
+  assert.ok(!/<b>|<img>|<i>|<script>x/.test(html))
+  assert.match(html, /&lt;script&gt;x&lt;\/script&gt;: &quot;&amp;/)
+  assert.match(html, /NOT RECONCILED/)
+})
+
+test('page: lists why an address is included and marks payments to a payout wallet', () => {
+  const ledger = buildLedger([snap('T', [tx('z', [io('S', 11)], [io('T', 10)]), tx('a', [io('T', 10)], [io('W', 4), io('T', 5)])], 5)])
+  const wallet = payoutWallet(snap('W', [tx('a', [io('T', 10)], [io('W', 4), io('T', 5)])], 4), new Set(['T']))
+  const page = (w) => toPage(ledger, {
+    title: 't', addresses: config.addresses.slice(1, 2), generatedAt: 'now',
+    wallets: [w], payoutWallets: [{ address: 'W', basis: 'Inferred: <x>' }],
+  })
+  assert.match(page(wallet), /4-of-6 multisig<\/td><td>Inferred: received the whole balance/)
+  assert.match(page(wallet), /Inferred: &lt;x&gt;/)
+  assert.match(page(wallet), /\(payout wallet\)/)
+  assert.ok(!page(wallet).includes('NOT RECONCILED'))
+  assert.match(page({ ...wallet, reconciled: false }), /NOT RECONCILED/)
 })
