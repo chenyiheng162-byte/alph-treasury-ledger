@@ -1,0 +1,54 @@
+{
+  "title": "Blockflow DAO treasury (unofficial)",
+  "addresses": [
+    {
+      "address": "oBfmYWmmcBqrfCLzsLPYM9YiNs38JZDHYpiqkDtSm4QuPfyTFavbTtTeGztjUn6E61k7VSC6FtiGj6yqBiaeFgfPANVHYBUZr5vRoKhGtVRXHNyCHSPoKN1ha2HGwLqT2uwJQsFWWLtczqJzD1ae8bXAgRnceyF1NSzBTB9CtQK5cRcxotZzDC6tz6GNaLq4SoFDhWm2St2mXwQ8RPn5KwrZ7t8QurgnbH8aP9Sve9SBTRWZBqwHZ1LWoGhG3LKmx2vNXyGiX",
+      "basis": "Published by Alephium in the October 2023 welcome post"
+    },
+    {
+      "address": "oBfmYWmmcBqrfCLzsLPYM9YiNs38JZDHYpiqkDtSm4QuPei2AMsrP8etQhx5mkyVXSayGwf1xk1ua6b7kfPU4SCcUaxmFe5iibv9W7PqSRmfvXH8Xey16rTtgWTYBAEnYepE4zs5SJG7Cp1T2CcZnb3Egf5PvoujgAty4hBzErAYN7P6oadMhK9DSjNx9i4HRaV64EBF4p5CQhR35rbXKYqJ9catN5QiBpm526EgiB7GVpCv8yBxzFZAkBZ8F2XubZEiWqwhm",
+      "basis": "Inferred: received the whole balance of the published address; shares 5 of 6 signer keys"
+    },
+    {
+      "address": "oBfmYWmmcBqrfCLzsLPYM9YiNs38JZDHYpiqkDtSm4QuPei2AMsrP8etQhx5mkyVXSayGwf1xk1ua6b7kfPU4SCcUaxmFe5iibv9W7PqSRmfvXH8Xey16rTtgWTYBAEnYepE4zs5SJG7Cp1T2CcZnb3Egf5PvoujgAty4hBzErAYN7P6oadMhK9DSjNx9i4HRaV64EBF4p5CQhR35rbXKYqJ9catN5QiBpm526EgiB7GVpCv8yBxzFZAkBZ8F2XubZEiWqwhk",
+      "basis": "Inferred: same 6 signer keys as the 4-of-6 vault above, funded by it"
+    },
+    {
+      "address": "57Ba4egoFTNFj6njuRRAJ2v4R6mUJ6B5zCfs2c4XkKF1FGdg77qAs1d39e9F55Yu9QbidNNdPUG6C2r86ptB1ntDkavKW5ab8wCTe4Av8RrugHX2s9vs78MiNL6cAwVJkoeNQroDKPsQXLc34hRzh4hFR3ZD8Q1KmQ6SVH8NA7u7ovh1YLxkPuP4MPk6VQHi6soiLboi1h8JZGzVaEx3Ffk2bGf55dnzmS98VQgeKk94ckkMfTqzDeNZdaMKcXHKRhGyCWjrRtSbCkvfi9VCXiqqRTgt6TUnUpwdxYuCyfP1Tu4ijy9qZdETYrp3SFg2zCyhC5SJYh5oxL3zzcBaaTnxJq8WYf2KD",
+      "basis": "Inferred: received the final balance of the 4-of-6 vault; shares 4 signer keys with it"
+    },
+    {
+      "address": "57Ba4egoFTNFj6njuRRAJ2v4R6mUJ6B5zCfs2c4XkKF1FGdg77qAs1d39e9F55Yu9QbidNNdPUG6C2r86ptB1ntDkavKW5ab8wCTe4Av8RrugHX2s9vs78MiNL6cAwVJkoeNQroDKPsQXLc34hRzh4hFR3ZD8Q1KmQ6SVH8NA7u7ovh1YLxkPuP4MPk6VQHi6soiLboi1h8JZGzVaEx3Ffk2bGf51kXzjbqXes2bWzw1eihiAbNxuC4XEJ4rCf1ngvh71e5j3SXgeUJS45GfebWT5Q7df4MmmCfpf5QNtYrqHAZySNNzwFcp7s5AGozsTQdMka9KcfqMuQgxgRMgVwr2BkVWwC54E",
+      "basis": "Inferred: same 8 signer keys as the 4-of-8 vault above, funded by it"
+    }
+  ],
+  "notes": [
+    "Unofficial report built only from public chain data. Not produced, reviewed or endorsed by the DAO or Alephium.",
+    "Only the first address is published by Alephium. The other four are inferred from the transfers and shared signer keys, and need confirmation by a signer.",
+    "Recipients are addresses, not people. One recipient may forward funds to many contributors, so totals do not show who was finally paid or why.",
+    "Labels are left empty on purpose until the DAO supplies them."
+  ],
+  "labels": {},
+  "tokens": {
+    "1a281053ba8601a658368594da034c2e99a0fb951b86498d05e76aedfe666800": {
+      "symbol": "AYIN",
+      "decimals": 18
+    },
+    "6b894505030718e45cdf7c59be1f8c6167542e43522e95303871e8280037b000": {
+      "symbol": "TRUMP",
+      "decimals": 10
+    },
+    "bb440a66dcffdb75862b6ad6df14d659aa6d1ba8490f6282708aa44ebc80a100": {
+      "symbol": "APAD",
+      "decimals": 18
+    },
+    "cad22f7c98f13fe249c25199c61190a9fb4341f8af9b1c17fcff4cd4b2c3d200": {
+      "symbol": "EX",
+      "decimals": 18
+    },
+    "556d9582463fe44fbd108aedc9f409f69086dc78d994b88ea6c9e65f8bf98e00": {
+      "symbol": "USDTeth",
+      "decimals": 6
+    }
+  }
+}
